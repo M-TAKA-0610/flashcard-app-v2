@@ -27,16 +27,6 @@ window.App.CATEGORIES = [
   { id: "cloud",       name: "クラウド・開発",   dept: "SREチーム",      icon: "☁️", channel: "release" }
 ];
 
-// 肩書き（必要XP）
-window.App.TITLES = [
-  { xp: 0,    name: "新人エンジニア" },
-  { xp: 150,  name: "ジュニアエンジニア" },
-  { xp: 400,  name: "ミドルエンジニア" },
-  { xp: 800,  name: "シニアエンジニア" },
-  { xp: 1500, name: "テックリード" },
-  { xp: 2500, name: "CTO" }
-];
-
 // 連続正解数に応じた先輩のリアクション
 window.App.COMBO_REACTIONS = [
   { min: 10, texts: ["次の勉強会の講師、お願いしようかな？", "もう教えることないかも……！"] },
