@@ -11,11 +11,12 @@
     // テーマを先に適用して、読み込み時のちらつきを防ぐ
     try {
       var s = JSON.parse(localStorage.getItem("itSurvival.v1.settings") || "{}");
-      if (s.theme === "dark" || s.theme === "light") document.documentElement.dataset.theme = s.theme;
+      if (s.theme === "dark" || s.theme === "light" || s.theme === "deep") document.documentElement.dataset.theme = s.theme;
     } catch (e) {}
   </script>
 </head>
 <body>
+  <canvas id="ocean" aria-hidden="true" hidden></canvas>
   <!-- ===== ホーム ===== -->
   <section class="screen screen-home is-active" id="screenHome" aria-labelledby="appTitle">
     <header class="home-top">
@@ -24,7 +25,7 @@
         <h1 class="app-title" id="appTitle">ねぇ、それ何だっけ？</h1>
         <p class="app-sub">新人エンジニアのIT用語サバイバル</p>
       </div>
-      <button type="button" class="icon-btn" id="themeBtn" aria-label="ライト／ダークの切り替え">
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="テーマの切り替え（ライト・ダーク・深海）">
         <span class="theme-icon" aria-hidden="true"></span>
       </button>
     </header>
@@ -121,6 +122,7 @@
           <button type="button" role="radio" data-theme-opt="auto">端末に合わせる</button>
           <button type="button" role="radio" data-theme-opt="light">ライト</button>
           <button type="button" role="radio" data-theme-opt="dark">ダーク</button>
+          <button type="button" role="radio" data-theme-opt="deep">深海</button>
         </div>
       </div>
 
@@ -299,6 +301,7 @@
   <script src="js/termstore.js"></script>
   <script src="js/srs.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/fx.js"></script>
   <script src="js/quiz.js"></script>
   <script src="js/app.js"></script>
 </body>

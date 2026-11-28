@@ -50,7 +50,7 @@
   function loadSettings() {
     var s = load("settings", {});
     return {
-      theme: s.theme === "light" || s.theme === "dark" ? s.theme : "auto",
+      theme: s.theme === "light" || s.theme === "dark" || s.theme === "deep" ? s.theme : "auto",
       speed: s.speed === "slow" || s.speed === "instant" ? s.speed : "normal"
     };
   }

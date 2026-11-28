@@ -319,7 +319,14 @@
     wait(SPEED[state.speed] === 0 ? 450 : 650).then(function () {
       el.choices.textContent = "";
       el.choices.classList.remove("is-in");
-      addMessage("me", (correct ? "✅ " : "❌ ") + chosenText, { kind: correct ? "ok" : "ng" });
+      var answerRow = addMessage("me", (correct ? "✅ " : "❌ ") + chosenText, { kind: correct ? "ok" : "ng" });
+      if (App.fx) {
+        App.fx.setGlow(App.fx.comboToGlow(state.combo));
+        if (correct) {
+          var rect = answerRow.querySelector(".msg-text").getBoundingClientRect();
+          App.fx.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, state.combo);
+        }
+      }
       if (!correct) {
         addMessage("me", "正解は… " + answerText, { kind: "answer" });
       }
@@ -377,6 +384,7 @@
   }
 
   function stop() {
+    if (App.fx) App.fx.setGlow(0);
     if (state) {
       state.timers.forEach(function (x) { clearTimeout(x.t); });
     }
@@ -405,6 +413,7 @@
       skipping: false,
       locked: false
     };
+    if (App.fx) App.fx.setGlow(0);
     showQuestion();
   }
 
