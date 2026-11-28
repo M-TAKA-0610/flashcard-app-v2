@@ -45,7 +45,7 @@
     --think-bg: #2c2614;
     --explain-bg: #1a2440;
     --shadow: 0 6px 24px -12px rgba(0, 0, 0, 0.8);
-    --theme-icon: "☀️";
+    --theme-icon: "🌊";
     color-scheme: dark;
   }
 }
@@ -69,7 +69,33 @@
   --think-bg: #2c2614;
   --explain-bg: #1a2440;
   --shadow: 0 6px 24px -12px rgba(0, 0, 0, 0.8);
+  --theme-icon: "🌊";
+  color-scheme: dark;
+}
+
+/* 深海テーマ：背景は canvas（js/fx.js）。面は半透明にして海が透けるようにする */
+:root[data-theme="deep"] {
+  --bg: #0a2a3f;
+  --surface: rgba(8, 34, 52, 0.74);
+  --surface-solid: #0b2b40;
+  --surface-2: rgba(120, 220, 235, 0.09);
+  --border: rgba(140, 230, 240, 0.2);
+  --text: #e6fbff;
+  --muted: #94bfcb;
+  --brand: #5eead4;
+  --brand-2: #c084fc;
+  --brand-soft: rgba(94, 234, 212, 0.13);
+  --hl-bg: rgba(94, 234, 212, 0.18);
+  --hl-text: #ccfff7;
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.15);
+  --ng: #fb7185;
+  --ng-soft: rgba(251, 113, 133, 0.15);
+  --think-bg: rgba(192, 132, 252, 0.16);
+  --explain-bg: rgba(94, 234, 212, 0.1);
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
   --theme-icon: "☀️";
+  --btn-grad: linear-gradient(120deg, #0f9d9a, #7c3aed);
   color-scheme: dark;
 }
 
@@ -84,6 +110,24 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+:root[data-theme="deep"] {
+  background: #0a2a3f;
+}
+
+:root[data-theme="deep"] body {
+  background: transparent;
+}
+
+/* 深海の背景 */
+#ocean {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
 body {
@@ -115,6 +159,8 @@ button:focus-visible {
 }
 
 .screen {
+  position: relative;
+  z-index: 1;
   display: none;
   width: 100%;
   max-width: 640px;
@@ -1652,4 +1698,101 @@ select.input {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* =========================================================
+   深海テーマの仕上げ
+   ========================================================= */
+:root[data-theme="deep"] .sheet,
+:root[data-theme="deep"] .modal {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+}
+
+:root[data-theme="deep"] .player-card,
+:root[data-theme="deep"] .dept,
+:root[data-theme="deep"] .quick-link,
+:root[data-theme="deep"] .result-card,
+:root[data-theme="deep"] .zukan-card,
+:root[data-theme="deep"] .achv.is-earned,
+:root[data-theme="deep"] .settings-group {
+  box-shadow: inset 0 1px 0 rgba(200, 255, 250, 0.08), var(--shadow);
+}
+
+:root[data-theme="deep"] .player-avatar {
+  background: radial-gradient(circle at 50% 40%, rgba(94, 234, 212, 0.35), rgba(94, 234, 212, 0.05));
+}
+
+/* 用語のハイライトは、生き物の発光のように */
+:root[data-theme="deep"] .term-hl {
+  color: var(--hl-text);
+  background: var(--hl-bg);
+  text-shadow: 0 0 8px rgba(94, 234, 212, 0.75);
+  box-shadow: 0 0 10px -2px rgba(94, 234, 212, 0.55);
+  transition: text-shadow 0.6s ease, box-shadow 0.6s ease;
+}
+
+:root[data-theme="deep"] .term-blank {
+  color: #e9d5ff;
+  background: rgba(192, 132, 252, 0.18);
+  text-shadow: 0 0 8px rgba(192, 132, 252, 0.8);
+}
+
+:root[data-theme="deep"] .combo {
+  color: #042f2e;
+  background: #5eead4;
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.7);
+}
+
+:root[data-theme="deep"] .xp-pop {
+  color: #042f2e;
+  background: #5eead4;
+  box-shadow: 0 0 18px rgba(94, 234, 212, 0.8);
+}
+
+:root[data-theme="deep"] .msg-ok .msg-text {
+  box-shadow: 0 0 16px -4px rgba(74, 222, 128, 0.7);
+}
+
+:root[data-theme="deep"] .q-progress-fill,
+:root[data-theme="deep"] .xp-fill {
+  box-shadow: 0 0 10px rgba(94, 234, 212, 0.8);
+}
+
+/* コンボに応じて発光を強める（js/fx.js の setGlow で data-glow が変わる） */
+:root[data-theme="deep"][data-glow="1"] .term-hl {
+  text-shadow: 0 0 12px rgba(94, 234, 212, 0.95);
+  box-shadow: 0 0 16px 0 rgba(94, 234, 212, 0.6);
+}
+
+:root[data-theme="deep"][data-glow="2"] .term-hl,
+:root[data-theme="deep"][data-glow="3"] .term-hl {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(94, 234, 212, 1), 0 0 22px rgba(192, 132, 252, 0.8);
+  box-shadow: 0 0 22px 2px rgba(94, 234, 212, 0.65);
+}
+
+:root[data-theme="deep"][data-glow="2"] .screen-quiz,
+:root[data-theme="deep"][data-glow="3"] .screen-quiz {
+  border-color: rgba(94, 234, 212, 0.45);
+}
+
+:root[data-theme="deep"][data-glow="3"] .combo {
+  animation: comboPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes comboPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(94, 234, 212, 0.7); }
+  50% { box-shadow: 0 0 24px rgba(192, 132, 252, 0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="deep"][data-glow="3"] .combo {
+    animation: none;
+  }
+}
+
+/* 登場人物の名前の色（濃い青など）を、深い背景でも読めるように明るくする */
+:root[data-theme="deep"] .msg-name {
+  filter: brightness(1.75) saturate(0.85);
 }

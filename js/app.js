@@ -37,6 +37,7 @@
   }
 
   function goHome() {
+    App.fx.setGlow(0);
     renderHome();
     show("home");
   }
@@ -46,6 +47,8 @@
   });
 
   // ===== テーマ =====
+  var THEME_COLOR = { light: "#4f46e5", dark: "#0f1117", deep: "#0d4f63" };
+
   function applyTheme() {
     var root = document.documentElement;
     if (settings.theme === "auto") {
@@ -53,11 +56,17 @@
     } else {
       root.dataset.theme = settings.theme;
     }
+    // 深海テーマのときだけ背景の演出を動かす
+    App.fx.setActive(settings.theme === "deep");
+    App.fx.setGlow(0);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLOR[effectiveTheme()]);
   }
 
-  function isDark() {
-    if (settings.theme !== "auto") return settings.theme === "dark";
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  // 「端末に合わせる」を、実際に表示しているテーマに置き換える
+  function effectiveTheme() {
+    if (settings.theme !== "auto") return settings.theme;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
   function setTheme(theme) {
@@ -76,7 +85,11 @@
   }
 
   $("themeBtn").addEventListener("click", function () {
-    setTheme(isDark() ? "light" : "dark");
+    // ライト → ダーク → 深海 → ライト の順に切り替える
+    var next = { light: "dark", dark: "deep", deep: "light" };
+    var t = next[effectiveTheme()];
+    setTheme(t);
+    toast({ light: "ライトテーマ", dark: "ダークテーマ", deep: "深海テーマ 🌊" }[t] + "にしました");
   });
 
   $("themeGroup").addEventListener("click", function (e) {
@@ -324,9 +337,10 @@
     focusStack.push(document.activeElement);
     node.hidden = false;
     document.body.classList.add("no-scroll");
+    // フォーカスはすぐに移す（遅らせると、入力し始めた欄からフォーカスを奪うことがある）
+    if (focusTarget) focusTarget.focus({ preventScroll: true });
     requestAnimationFrame(function () {
       node.classList.add("is-open");
-      if (focusTarget) focusTarget.focus();
     });
   }
 
