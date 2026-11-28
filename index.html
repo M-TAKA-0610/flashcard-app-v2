@@ -32,6 +32,7 @@
     <div class="player-card">
       <div class="player-avatar" aria-hidden="true">🐣</div>
       <div class="player-info">
+        <p class="player-name" id="playerName"></p>
         <p class="player-title" id="playerTitle"></p>
         <div class="xp-row">
           <div class="xp-bar" aria-hidden="true"><div class="xp-fill" id="xpFill"></div></div>
@@ -54,7 +55,7 @@
 
     <div class="speed-row">
       <span class="speed-label">会話の速さ</span>
-      <div class="segmented" role="radiogroup" aria-label="会話の速さ" id="speedGroup">
+      <div class="segmented speed-group" role="radiogroup" aria-label="会話の速さ" id="speedGroup">
         <button type="button" role="radio" data-speed="slow">ゆっくり</button>
         <button type="button" role="radio" data-speed="normal">ふつう</button>
         <button type="button" role="radio" data-speed="instant">すぐ表示</button>
@@ -67,7 +68,7 @@
     <nav class="quick-links" aria-label="その他の画面">
       <button type="button" class="quick-link" id="openZukanBtn">📖<span>用語図鑑</span><em id="zukanCount"></em></button>
       <button type="button" class="quick-link" id="openAchvBtn">🏅<span>実績</span><em id="achvCount"></em></button>
-      <button type="button" class="quick-link" data-soon>⚙️<span>設定</span></button>
+      <button type="button" class="quick-link" id="openSettingsBtn">⚙️<span>設定</span><em>名前・バックアップ</em></button>
     </nav>
   </section>
 
@@ -80,7 +81,10 @@
       <h2 class="sub-title" id="zukanTitle">用語図鑑</h2>
     </header>
     <p class="sub-lead" id="zukanSummary"></p>
-    <input type="search" class="input" id="zukanSearch" placeholder="出会った用語を検索" aria-label="用語を検索">
+    <div class="zukan-tools">
+      <input type="search" class="input" id="zukanSearch" placeholder="出会った用語を検索" aria-label="用語を検索">
+      <button type="button" class="btn-add" id="addTermBtn">＋ 用語を追加</button>
+    </div>
     <div id="zukanList"></div>
   </section>
 
@@ -94,6 +98,60 @@
     </header>
     <p class="sub-lead" id="achvSummary"></p>
     <ul class="achv-list" id="achvList"></ul>
+  </section>
+
+  <!-- ===== 設定 ===== -->
+  <section class="screen screen-sub" id="screenSettings" aria-labelledby="settingsTitle">
+    <header class="sub-top">
+      <button type="button" class="icon-btn" data-back aria-label="ホームに戻る">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sub-title" id="settingsTitle">設定</h2>
+    </header>
+
+    <div class="settings-group">
+      <label class="field">
+        <span class="field-label">あなたの名前</span>
+        <input type="text" class="input" id="nameInput" maxlength="20" autocomplete="nickname">
+      </label>
+
+      <div class="field">
+        <span class="field-label">テーマ</span>
+        <div class="segmented" role="radiogroup" aria-label="テーマ" id="themeGroup">
+          <button type="button" role="radio" data-theme-opt="auto">端末に合わせる</button>
+          <button type="button" role="radio" data-theme-opt="light">ライト</button>
+          <button type="button" role="radio" data-theme-opt="dark">ダーク</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">会話の速さ</span>
+        <div class="segmented speed-group" role="radiogroup" aria-label="会話の速さ">
+          <button type="button" role="radio" data-speed="slow">ゆっくり</button>
+          <button type="button" role="radio" data-speed="normal">ふつう</button>
+          <button type="button" role="radio" data-speed="instant">すぐ表示</button>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="settings-h">バックアップ</h3>
+    <div class="settings-group">
+      <p class="settings-note">学習記録・XP・実績・自分で登録した用語は、この端末のブラウザにだけ保存されています。機種変更やブラウザのデータ削除に備えて、ファイルに書き出しておけます。</p>
+      <div class="settings-buttons">
+        <button type="button" class="btn-secondary" id="exportBtn">ファイルに書き出す</button>
+        <button type="button" class="btn-secondary" id="importBtn">ファイルから読み込む</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+    <h3 class="settings-h">リセット</h3>
+    <div class="settings-group">
+      <div class="settings-buttons">
+        <button type="button" class="btn-danger" id="resetProgressBtn">学習記録をリセット</button>
+        <button type="button" class="btn-danger" id="resetTermsBtn">用語を初期状態に戻す</button>
+      </div>
+      <p class="settings-note">学習記録のリセット：XP・肩書き・実績・連続出社・すべての用語の習得状況が消えます。<br>用語を初期状態に戻す：自分で追加・編集した用語が消え、最初の60語に戻ります。</p>
+    </div>
   </section>
 
   <!-- ===== 業務（クイズ） ===== -->
@@ -175,7 +233,61 @@
         <div class="detail-scene" id="detailScene"></div>
         <p class="detail-role" id="detailRole"></p>
       </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-known" id="detailKnownBtn" aria-pressed="false"></button>
+        <button type="button" class="btn-secondary" id="detailEditBtn">編集</button>
+        <button type="button" class="btn-danger" id="detailDeleteBtn">削除</button>
+      </div>
     </div>
+  </div>
+
+  <!-- ===== 用語の追加・編集 ===== -->
+  <div class="overlay overlay-center" id="formModal" hidden>
+    <form class="modal" id="termForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" novalidate>
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="formTitle">用語を追加</h2>
+        <button type="button" class="icon-btn" data-close aria-label="閉じる">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body form-body">
+        <label class="field">
+          <span class="field-label">用語 <em>必須</em></span>
+          <input type="text" class="input" name="term" maxlength="40" required>
+        </label>
+        <label class="field">
+          <span class="field-label">読み・英語名</span>
+          <input type="text" class="input" name="reading" maxlength="80">
+        </label>
+        <label class="field">
+          <span class="field-label">部署 <em>必須</em></span>
+          <select class="input" name="category" id="formCategory" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">説明 <em>必須</em></span>
+          <textarea class="input textarea" name="desc" rows="3" maxlength="300" required></textarea>
+          <span class="field-hint">最初の1文が4択の選択肢になります（「。」まで）。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">たとえるなら</span>
+          <input type="text" class="input" name="analogy" maxlength="120" placeholder="例：ネットの電話帳のようなもの">
+        </label>
+        <fieldset class="field scene-field">
+          <legend class="field-label">会話シーン（任意・最大4行）</legend>
+          <span class="field-hint">空欄なら、汎用の会話を自動で作ります。入力する場合は、どこかに用語を入れてください。</span>
+          <div id="formLines"></div>
+        </fieldset>
+        <label class="field">
+          <span class="field-label">この場面では（解説で使います）</span>
+          <input type="text" class="input" name="role" maxlength="150" placeholder="例：サーバの移転後、名前が古い住所を指している、という話">
+        </label>
+        <p class="form-error" id="formError" role="alert"></p>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" data-close>キャンセル</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -184,6 +296,7 @@
   <script src="js/data/balance.js"></script>
   <script src="js/data/terms.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/termstore.js"></script>
   <script src="js/srs.js"></script>
   <script src="js/game.js"></script>
   <script src="js/quiz.js"></script>

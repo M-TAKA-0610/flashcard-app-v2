@@ -1406,6 +1406,245 @@ body.no-scroll {
   }
 }
 
+/* =========================================================
+   チェックポイント4：用語の管理・設定
+   ========================================================= */
+.player-name {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.player-title {
+  margin-top: 0;
+}
+
+.zukan-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.zukan-tools .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-add {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--btn-grad);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.zukan-card {
+  position: relative;
+}
+
+.zc-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.sheet-actions > * {
+  flex: 1;
+  min-height: 46px;
+  margin-top: 0;
+}
+
+.btn-known {
+  flex: 1.6;
+  border: 1.5px solid var(--ok);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ok);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.btn-known.is-on {
+  background: var(--ok);
+  color: #fff;
+}
+
+.btn-danger {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--ng);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ng);
+  font-weight: 700;
+}
+
+/* フォーム（中央に出すモーダル） */
+.overlay-center {
+  align-items: center;
+  padding: 12px;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  transform: scale(0.97);
+  transition: transform 0.2s ease;
+}
+
+.overlay.is-open .modal {
+  transform: none;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.form-body {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.field-label {
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.field-label em {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--ng);
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+select.input {
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 10px 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+#formLines {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 6px;
+}
+
+.line-who {
+  padding-left: 10px;
+  font-size: 16px;
+}
+
+.form-error {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ng);
+}
+
+/* 設定画面 */
+.settings-group {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.settings-h {
+  margin: 24px 0 8px;
+  font-size: 0.95rem;
+}
+
+.settings-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.settings-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.settings-buttons > * {
+  min-height: 46px;
+  font-size: 0.88rem;
+}
+
+#themeGroup,
+#screenSettings .speed-group {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 400px) {
+  .line-row {
+    grid-template-columns: 1fr;
+  }
+  .settings-buttons {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

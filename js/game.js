@@ -111,8 +111,14 @@
     save();
   }
 
+  function setName(name) {
+    player.name = name;
+    save();
+  }
+
   App.game = {
     player: function () { return player; },
+    setName: setName,
     titleInfo: titleInfo,
     currentStreak: currentStreak,
     finishSession: finishSession,

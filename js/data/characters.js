@@ -27,6 +27,13 @@ window.App.CATEGORIES = [
   { id: "cloud",       name: "クラウド・開発",   dept: "SREチーム",      icon: "☁️", channel: "release" }
 ];
 
+window.App.categoryById = function (id) {
+  for (var i = 0; i < window.App.CATEGORIES.length; i++) {
+    if (window.App.CATEGORIES[i].id === id) return window.App.CATEGORIES[i];
+  }
+  return null;
+};
+
 // 連続正解数に応じた先輩のリアクション
 window.App.COMBO_REACTIONS = [
   { min: 10, texts: ["次の勉強会の講師、お願いしようかな？", "もう教えることないかも……！"] },
