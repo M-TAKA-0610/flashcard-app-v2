@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="職場の会話の中でIT用語を覚える、新人エンジニア成長ゲーム">
+  <meta name="theme-color" content="#4f46e5">
+  <title>ねぇ、それ何だっけ？ IT用語サバイバル</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // テーマを先に適用して、読み込み時のちらつきを防ぐ
+    try {
+      var s = JSON.parse(localStorage.getItem("itSurvival.v1.settings") || "{}");
+      if (s.theme === "dark" || s.theme === "light") document.documentElement.dataset.theme = s.theme;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- ===== ホーム ===== -->
+  <section class="screen screen-home is-active" id="screenHome" aria-labelledby="appTitle">
+    <header class="home-top">
+      <div>
+        <p class="company" id="companyName"></p>
+        <h1 class="app-title" id="appTitle">ねぇ、それ何だっけ？</h1>
+        <p class="app-sub">新人エンジニアのIT用語サバイバル</p>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="ライト／ダークの切り替え">
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <div class="player-card">
+      <div class="player-avatar" aria-hidden="true">🐣</div>
+      <div class="player-info">
+        <p class="player-title" id="playerTitle"></p>
+        <div class="xp-row">
+          <div class="xp-bar" aria-hidden="true"><div class="xp-fill" id="xpFill"></div></div>
+          <span class="xp-text" id="xpText"></span>
+        </div>
+      </div>
+      <div class="streak" title="連続出社日数">
+        <span class="streak-fire" aria-hidden="true">🔥</span>
+        <span class="streak-num" id="streakNum">0</span>
+        <span class="streak-label">日</span>
+      </div>
+    </div>
+
+    <button type="button" class="start-btn" id="startBtn">
+      <span class="start-main">今日の業務を始める</span>
+      <span class="start-sub" id="startSub"></span>
+    </button>
+
+    <div class="speed-row">
+      <span class="speed-label">会話の速さ</span>
+      <div class="segmented" role="radiogroup" aria-label="会話の速さ" id="speedGroup">
+        <button type="button" role="radio" data-speed="slow">ゆっくり</button>
+        <button type="button" role="radio" data-speed="normal">ふつう</button>
+        <button type="button" role="radio" data-speed="instant">すぐ表示</button>
+      </div>
+    </div>
+
+    <h2 class="section-title">部署</h2>
+    <ul class="dept-list" id="deptList"></ul>
+
+    <nav class="quick-links" aria-label="その他の画面">
+      <button type="button" class="quick-link" data-soon>📖<span>用語図鑑</span></button>
+      <button type="button" class="quick-link" data-soon>🏅<span>実績</span></button>
+      <button type="button" class="quick-link" data-soon>⚙️<span>設定</span></button>
+    </nav>
+
+    <p class="proto-note">試作版（チェックポイント2）：会話シーンはサンプルの5問です。</p>
+  </section>
+
+  <!-- ===== 業務（クイズ） ===== -->
+  <section class="screen screen-quiz" id="screenQuiz" aria-label="業務">
+    <header class="quiz-top">
+      <button type="button" class="icon-btn" id="quitBtn" aria-label="業務を中断してホームに戻る">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="channel">
+        <p class="channel-name"><span class="hash">#</span><span id="channelName"></span></p>
+        <p class="channel-sub" id="channelSub"></p>
+      </div>
+      <div class="quiz-stats">
+        <span class="combo" id="comboBadge" hidden></span>
+        <span class="q-count" id="qCount"></span>
+      </div>
+    </header>
+    <div class="q-progress" aria-hidden="true"><div class="q-progress-fill" id="qProgress"></div></div>
+
+    <div class="messages" id="messages" aria-live="polite"></div>
+
+    <footer class="answer-panel" id="answerPanel">
+      <div class="choices" id="choices"></div>
+      <button type="button" class="next-btn" id="nextBtn" hidden>次へ</button>
+      <button type="button" class="skip-btn" id="skipBtn" hidden>タップで会話をスキップ</button>
+    </footer>
+    <div class="xp-pop" id="xpPop" aria-hidden="true"></div>
+  </section>
+
+  <!-- ===== 業務終了 ===== -->
+  <section class="screen screen-result" id="screenResult" aria-labelledby="resultTitle">
+    <div class="result-card">
+      <p class="result-kicker">本日の業務、おつかれさまでした</p>
+      <h2 class="result-title" id="resultTitle">業務報告</h2>
+      <div class="result-stats">
+        <div><span class="rs-num" id="resAccuracy"></span><span class="rs-label">正答率</span></div>
+        <div><span class="rs-num" id="resXp"></span><span class="rs-label">獲得XP</span></div>
+        <div><span class="rs-num" id="resCombo"></span><span class="rs-label">最大コンボ</span></div>
+      </div>
+      <div class="promotion" id="promotion" hidden>
+        <p class="promo-kicker">辞令</p>
+        <p class="promo-text" id="promoText"></p>
+      </div>
+      <div class="result-comment">
+        <span class="avatar" aria-hidden="true">🧑‍💻</span>
+        <p class="bubble" id="resComment"></p>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn-secondary" id="retryBtn">もう一度</button>
+        <button type="button" class="btn-primary" id="homeBtn">ホームへ</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data/characters.js"></script>
+  <script src="js/data/terms.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
