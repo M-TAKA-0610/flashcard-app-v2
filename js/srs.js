@@ -23,12 +23,27 @@
       due: r && typeof r.due === "number" ? r.due : null,
       correct: r && r.correct || 0,
       wrong: r && r.wrong || 0,
-      seen: !!(r && r.seen)
+      seen: !!(r && r.seen),
+      manualKnown: !!(r && r.manualKnown)
     };
   }
 
   function isMastered(id) {
-    return get(id).box >= B.masteredBox;
+    var r = get(id);
+    return r.manualKnown || r.box >= B.masteredBox;
+  }
+
+  // 図鑑からの「覚えた」の手動切り替え。覚えた用語は出題しない
+  function setManualKnown(id, on) {
+    var r = get(id);
+    r.manualKnown = !!on;
+    progress[id] = r;
+    App.storage.saveProgress(progress);
+  }
+
+  function removeRecord(id) {
+    delete progress[id];
+    App.storage.saveProgress(progress);
   }
 
   // その業務で最初に答えたときだけ呼ぶ
@@ -89,7 +104,7 @@
     var now = today();
     return pool(categoryId).filter(function (t) {
       var r = get(t.id);
-      return r.seen && r.due !== null && r.due <= now;
+      return r.seen && !r.manualKnown && r.due !== null && r.due <= now;
     }).sort(function (a, b) {
       var ra = get(a.id), rb = get(b.id);
       return ra.due - rb.due || ra.box - rb.box;
@@ -98,15 +113,21 @@
 
   // 新しい用語は、部署を順番に回りながら選ぶ（毎日いろいろな場面に出会えるように）
   function newList(categoryId) {
-    var fresh = pool(categoryId).filter(function (t) { return !get(t.id).seen; });
+    var all = pool(categoryId).filter(function (t) {
+      var r = get(t.id);
+      return !r.seen && !r.manualKnown;
+    });
+    // 自分で追加した用語は、次の業務で優先して出す
+    var custom = all.filter(function (t) { return t.custom; });
+    var fresh = all.filter(function (t) { return !t.custom; });
     var byCat = {};
     var order = [];
     fresh.forEach(function (t) {
       if (!byCat[t.category]) { byCat[t.category] = []; order.push(t.category); }
       byCat[t.category].push(t);
     });
-    var result = [];
-    while (result.length < fresh.length) {
+    var result = custom.slice();
+    while (result.length < all.length) {
       order.forEach(function (c) {
         if (byCat[c].length) result.push(byCat[c].shift());
       });
@@ -121,7 +142,9 @@
     return {
       review: review,
       fresh: fresh,
-      practice: review + fresh === 0 ? Math.min(B.practiceCount, pool(categoryId).length) : 0
+      practice: review + fresh === 0
+        ? Math.min(B.practiceCount, pool(categoryId).filter(function (t) { return !get(t.id).manualKnown; }).length)
+        : 0
     };
   }
 
@@ -141,7 +164,7 @@
     if (!list.length) {
       // 出す問題がない日は、習得度の低い用語から自主練
       mode = "practice";
-      list = shuffle(pool(categoryId)).sort(function (a, b) {
+      list = shuffle(pool(categoryId).filter(function (t) { return !get(t.id).manualKnown; })).sort(function (a, b) {
         return get(a.id).box - get(b.id).box;
       }).slice(0, B.practiceCount);
     }
@@ -170,6 +193,8 @@
     dayToDate: dayToDate,
     get: get,
     isMastered: isMastered,
+    setManualKnown: setManualKnown,
+    removeRecord: removeRecord,
     record: record,
     reset: reset,
     preview: preview,

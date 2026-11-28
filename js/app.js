@@ -6,18 +6,6 @@
 
   var settings = App.storage.loadSettings();
 
-  // ===== データ参照 =====
-  App.terms = function () {
-    return App.DEFAULT_TERMS;
-  };
-
-  App.categoryById = function (id) {
-    for (var i = 0; i < App.CATEGORIES.length; i++) {
-      if (App.CATEGORIES[i].id === id) return App.CATEGORIES[i];
-    }
-    return null;
-  };
-
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -38,7 +26,7 @@
   // ===== 画面切り替え =====
   var screens = {
     home: $("screenHome"), quiz: $("screenQuiz"), result: $("screenResult"),
-    zukan: $("screenZukan"), achv: $("screenAchv")
+    zukan: $("screenZukan"), achv: $("screenAchv"), settings: $("screenSettings")
   };
 
   function show(name) {
@@ -55,7 +43,6 @@
 
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-back]")) goHome();
-    if (e.target.closest("[data-soon]")) toast("設定画面はチェックポイント4で作ります");
   });
 
   // ===== テーマ =====
@@ -73,27 +60,47 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   }
 
-  $("themeBtn").addEventListener("click", function () {
-    settings.theme = isDark() ? "light" : "dark";
+  function setTheme(theme) {
+    settings.theme = theme;
     applyTheme();
+    renderThemeGroup();
     App.storage.saveSettings(settings);
+  }
+
+  function renderThemeGroup() {
+    Array.prototype.forEach.call($("themeGroup").children, function (b) {
+      var on = b.dataset.themeOpt === settings.theme;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+
+  $("themeBtn").addEventListener("click", function () {
+    setTheme(isDark() ? "light" : "dark");
   });
 
-  // ===== 会話の速さ =====
+  $("themeGroup").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-theme-opt]");
+    if (b) setTheme(b.dataset.themeOpt);
+  });
+
+  // ===== 会話の速さ（ホームと設定画面の両方にある） =====
   function renderSpeed() {
-    Array.prototype.forEach.call($("speedGroup").children, function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".speed-group [data-speed]"), function (b) {
       var on = b.dataset.speed === settings.speed;
       b.classList.toggle("is-on", on);
       b.setAttribute("aria-checked", on ? "true" : "false");
     });
   }
 
-  $("speedGroup").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-speed]");
-    if (!b) return;
-    settings.speed = b.dataset.speed;
-    renderSpeed();
-    App.storage.saveSettings(settings);
+  Array.prototype.forEach.call(document.querySelectorAll(".speed-group"), function (group) {
+    group.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-speed]");
+      if (!b) return;
+      settings.speed = b.dataset.speed;
+      renderSpeed();
+      App.storage.saveSettings(settings);
+    });
   });
 
   // ===== ホーム =====
@@ -110,6 +117,7 @@
 
     var player = App.game.player();
     var t = App.game.titleInfo();
+    $("playerName").textContent = player.name + " さん";
     $("playerTitle").textContent = t.current.name;
     if (t.next) {
       var pct = (player.xp - t.current.xp) / (t.next.xp - t.current.xp) * 100;
@@ -242,6 +250,11 @@
   $("retryBtn").textContent = "続けて業務";
 
   // ===== 用語図鑑 =====
+  function isVisible(t) {
+    var rec = App.srs.get(t.id);
+    return rec.seen || rec.manualKnown || !!t.custom;
+  }
+
   function renderZukan() {
     var q = $("zukanSearch").value.trim().toLowerCase();
     var all = App.terms();
@@ -255,7 +268,7 @@
       var terms = all.filter(function (t) { return t.category === cat.id; });
       if (q) {
         terms = terms.filter(function (t) {
-          return App.srs.get(t.id).seen &&
+          return isVisible(t) &&
             (t.term + " " + (t.reading || "") + " " + t.desc).toLowerCase().indexOf(q) !== -1;
         });
         if (!terms.length) return;
@@ -270,11 +283,14 @@
       terms.forEach(function (t) {
         var rec = App.srs.get(t.id);
         var li = document.createElement("li");
-        var card = el("button", "zukan-card" + (rec.seen ? "" : " is-locked") + (App.srs.isMastered(t.id) ? " is-mastered" : ""));
+        var visible = isVisible(t);
+        var mastered = App.srs.isMastered(t.id);
+        var card = el("button", "zukan-card" + (visible ? "" : " is-locked") + (mastered ? " is-mastered" : ""));
         card.type = "button";
-        if (rec.seen) {
+        if (visible) {
           card.appendChild(el("span", "zc-term", t.term));
-          card.appendChild(el("span", "zc-stars", stars(rec.box)));
+          card.appendChild(el("span", "zc-stars", rec.manualKnown ? "✓ 覚えた" : stars(rec.box)));
+          if (t.custom) card.appendChild(el("span", "zc-badge", "自作"));
           card.setAttribute("aria-label", t.term + "（習得度 " + rec.box + "/" + App.BALANCE.maxBox + "）");
           card.addEventListener("click", function () { openDetail(t); });
         } else {
@@ -301,10 +317,48 @@
   });
   $("zukanSearch").addEventListener("input", renderZukan);
 
+  // ===== オーバーレイ（詳細シート・フォーム）の開閉 =====
+  var focusStack = [];
+
+  function openOverlay(node, focusTarget) {
+    focusStack.push(document.activeElement);
+    node.hidden = false;
+    document.body.classList.add("no-scroll");
+    requestAnimationFrame(function () {
+      node.classList.add("is-open");
+      if (focusTarget) focusTarget.focus();
+    });
+  }
+
+  function closeOverlay(node) {
+    if (node.hidden) return;
+    node.classList.remove("is-open");
+    node.hidden = true;
+    if ($("detailSheet").hidden && $("formModal").hidden) {
+      document.body.classList.remove("no-scroll");
+    }
+    var f = focusStack.pop();
+    if (f && document.contains(f)) f.focus();
+  }
+
+  ["detailSheet", "formModal"].forEach(function (id) {
+    var node = $(id);
+    node.addEventListener("click", function (e) {
+      if (e.target === node || e.target.closest("[data-close]")) closeOverlay(node);
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("formModal").hidden) closeOverlay($("formModal"));
+    else if (!$("detailSheet").hidden) closeOverlay($("detailSheet"));
+  });
+
   // ===== 用語の詳細 =====
-  var lastFocus = null;
+  var detailId = null;
 
   function openDetail(t) {
+    detailId = t.id;
     var rec = App.srs.get(t.id);
     var cat = App.categoryById(t.category);
     $("detailCat").textContent = cat ? cat.icon + " " + cat.name : "";
@@ -316,7 +370,7 @@
     var stats = $("detailStats");
     stats.textContent = "";
     [
-      ["習得度", stars(rec.box)],
+      ["習得度", rec.manualKnown ? "✓ 覚えた" : stars(rec.box)],
       ["正解", rec.correct + "回"],
       ["不正解", rec.wrong + "回"],
       ["次の復習", rec.due === null ? "—" : rec.due <= App.srs.today() ? "今日" : formatDay(rec.due)]
@@ -329,37 +383,144 @@
 
     var scene = $("detailScene");
     scene.textContent = "";
-    $("detailSceneTitle").textContent = "出会った場面：#" + t.scene.channel + "（" + t.scene.title + "）";
+    $("detailSceneTitle").textContent = "会話の場面：#" + t.scene.channel + "（" + t.scene.title + "）";
     var words = App.srs.keywordsOf(t);
     t.scene.lines.forEach(function (l) {
       scene.appendChild(App.chat.buildMessage(l.who, l.text, { words: words, mode: "hl" }, scene.lastElementChild));
     });
     $("detailRole").textContent = "この場面では、" + t.scene.role;
 
-    lastFocus = document.activeElement;
-    var sheet = $("detailSheet");
-    sheet.hidden = false;
-    document.body.classList.add("no-scroll");
-    requestAnimationFrame(function () {
-      sheet.classList.add("is-open");
-      sheet.querySelector("[data-close]").focus();
+    var knownBtn = $("detailKnownBtn");
+    knownBtn.textContent = rec.manualKnown ? "✓ 覚えた（出題しない）" : "覚えたことにする";
+    knownBtn.classList.toggle("is-on", rec.manualKnown);
+    knownBtn.setAttribute("aria-pressed", rec.manualKnown ? "true" : "false");
+
+    if ($("detailSheet").hidden) openOverlay($("detailSheet"), $("detailSheet").querySelector("[data-close]"));
+  }
+
+  $("detailKnownBtn").addEventListener("click", function () {
+    var t = App.termStore.findById(detailId);
+    if (!t) return;
+    var on = !App.srs.get(t.id).manualKnown;
+    App.srs.setManualKnown(t.id, on);
+    toast(on ? "「" + t.term + "」を覚えた用語にしました（出題しません）" : "「" + t.term + "」をまた出題するようにしました");
+    openDetail(t);
+    renderZukan();
+  });
+
+  $("detailEditBtn").addEventListener("click", function () {
+    var t = App.termStore.findById(detailId);
+    if (t) openForm(t);
+  });
+
+  $("detailDeleteBtn").addEventListener("click", function () {
+    var t = App.termStore.findById(detailId);
+    if (!t) return;
+    if (App.terms().length <= 4) {
+      toast("4択を作るため、用語は4つ以上必要です");
+      return;
+    }
+    if (!confirm("「" + t.term + "」を削除しますか？\nこの用語の学習記録も消えます。")) return;
+    App.termStore.remove(t.id);
+    App.srs.removeRecord(t.id);
+    closeOverlay($("detailSheet"));
+    renderZukan();
+    toast("「" + t.term + "」を削除しました");
+  });
+
+  // ===== 用語の追加・編集フォーム =====
+  var editingId = null;
+
+  function buildCategoryOptions() {
+    var select = $("formCategory");
+    select.textContent = "";
+    App.CATEGORIES.forEach(function (c) {
+      var o = el("option", "", c.icon + " " + c.name);
+      o.value = c.id;
+      select.appendChild(o);
     });
   }
 
-  function closeDetail() {
-    var sheet = $("detailSheet");
-    sheet.classList.remove("is-open");
-    sheet.hidden = true;
-    document.body.classList.remove("no-scroll");
-    if (lastFocus) lastFocus.focus();
+  function buildLineRows(lines) {
+    var wrap = $("formLines");
+    wrap.textContent = "";
+    for (var i = 0; i < App.termStore.MAX_LINES; i++) {
+      var line = lines[i] || { who: i % 2 === 0 ? "takahashi" : "sato", text: "" };
+      var row = el("div", "line-row");
+      var who = el("select", "input line-who");
+      who.setAttribute("aria-label", (i + 1) + "行目の話す人");
+      App.termStore.SPEAKERS.forEach(function (id) {
+        var ch = App.CHARACTERS[id];
+        var o = el("option", "", ch.icon + " " + ch.name);
+        o.value = id;
+        who.appendChild(o);
+      });
+      who.value = line.who;
+      var text = el("input", "input line-text");
+      text.type = "text";
+      text.maxLength = 120;
+      text.placeholder = (i + 1) + "行目のセリフ";
+      text.setAttribute("aria-label", (i + 1) + "行目のセリフ");
+      text.value = line.text;
+      row.appendChild(who);
+      row.appendChild(text);
+      wrap.appendChild(row);
+    }
   }
 
-  $("detailSheet").addEventListener("click", function (e) {
-    if (e.target === e.currentTarget || e.target.closest("[data-close]")) closeDetail();
-  });
+  function openForm(t) {
+    editingId = t ? t.id : null;
+    var f = $("termForm").elements;
+    $("formTitle").textContent = t ? "用語を編集" : "用語を追加";
+    $("formError").textContent = "";
+    buildCategoryOptions();
+    f.term.value = t ? t.term : "";
+    f.reading.value = t ? t.reading || "" : "";
+    f.category.value = t ? t.category : App.CATEGORIES[0].id;
+    f.desc.value = t ? t.desc : "";
+    f.analogy.value = t ? t.analogy || "" : "";
+    // 自動で作った会話は、編集時には空欄として見せる
+    var auto = t && t.scene.title === "自分で登録した用語";
+    buildLineRows(t && !auto ? t.scene.lines : []);
+    f.role.value = t && !auto ? t.scene.role || "" : "";
+    openOverlay($("formModal"), f.term);
+  }
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !$("detailSheet").hidden) closeDetail();
+  $("addTermBtn").addEventListener("click", function () { openForm(null); });
+
+  $("termForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = $("termForm").elements;
+    var rows = $("formLines").querySelectorAll(".line-row");
+    var input = {
+      term: f.term.value,
+      reading: f.reading.value,
+      category: f.category.value,
+      desc: f.desc.value,
+      analogy: f.analogy.value,
+      role: f.role.value,
+      lines: Array.prototype.map.call(rows, function (r) {
+        return { who: r.querySelector(".line-who").value, text: r.querySelector(".line-text").value };
+      })
+    };
+    var existing = editingId ? App.termStore.findById(editingId) : null;
+    var res = App.termStore.build(input, existing);
+    if (res.error) {
+      $("formError").textContent = res.error;
+      var target = res.field === "lines" ? rows[0].querySelector(".line-text") : f[res.field];
+      if (target) target.focus();
+      return;
+    }
+    if (existing) {
+      App.termStore.update(res.term);
+      toast("「" + res.term.term + "」を更新しました");
+    } else {
+      App.termStore.add(res.term);
+      toast("「" + res.term.term + "」を追加しました。次の業務で出題されます");
+    }
+    closeOverlay($("formModal"));
+    renderZukan();
+    if (!$("detailSheet").hidden) openDetail(res.term);
   });
 
   // ===== 実績 =====
@@ -388,6 +549,100 @@
     show("achv");
   });
 
+  // ===== 設定 =====
+  function openSettings() {
+    $("nameInput").value = App.game.player().name;
+    renderThemeGroup();
+    renderSpeed();
+    show("settings");
+  }
+
+  $("openSettingsBtn").addEventListener("click", openSettings);
+
+  $("nameInput").addEventListener("change", function () {
+    var name = $("nameInput").value.trim().slice(0, 20) || "新人";
+    $("nameInput").value = name;
+    App.game.setName(name);
+    toast("名前を「" + name + "」にしました");
+  });
+
+  $("exportBtn").addEventListener("click", function () {
+    var data = App.storage.exportAll();
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var d = new Date();
+    var name = "it-survival-backup-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".json";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    toast("バックアップを書き出しました");
+  });
+
+  $("importBtn").addEventListener("click", function () {
+    $("importFile").value = "";
+    $("importFile").click();
+  });
+
+  // 読み込むファイルの形を確認する（不正なものは反映しない）
+  function validateBackup(obj) {
+    if (!obj || obj.app !== "itSurvival" || !obj.data || typeof obj.data !== "object") return "このアプリのバックアップファイルではありません。";
+    var d = obj.data;
+    var isObj = function (v) { return v === null || v === undefined || (typeof v === "object" && !Array.isArray(v)); };
+    if (!isObj(d.player) || !isObj(d.progress) || !isObj(d.settings)) return "ファイルの中身が壊れています。";
+    if (d.terms !== null && d.terms !== undefined && !App.termStore.isValidList(d.terms)) return "用語データが壊れています。";
+    return null;
+  }
+
+  $("importFile").addEventListener("change", function () {
+    var file = $("importFile").files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var obj;
+      try {
+        obj = JSON.parse(reader.result);
+      } catch (e) {
+        alert("読み込めませんでした：JSON 形式のファイルではありません。");
+        return;
+      }
+      var err = validateBackup(obj);
+      if (err) {
+        alert("読み込めませんでした：" + err);
+        return;
+      }
+      if (!confirm("バックアップ（" + String(obj.exportedAt || "日時不明").slice(0, 10) + "）を読み込みますか？\n今の学習記録と用語は上書きされます。")) return;
+      if (App.storage.importAll(obj.data)) {
+        location.reload();
+      } else {
+        alert("保存できませんでした。ブラウザの設定を確認してください。");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  $("resetProgressBtn").addEventListener("click", function () {
+    if (!confirm("学習記録をリセットしますか？\nXP・肩書き・実績・連続出社・すべての用語の習得状況が消えます。")) return;
+    App.srs.reset();
+    App.game.reset();
+    toast("学習記録をリセットしました");
+  });
+
+  $("resetTermsBtn").addEventListener("click", function () {
+    if (!confirm("用語を初期状態（60語）に戻しますか？\n自分で追加・編集した用語は消えます。")) return;
+    var defaults = {};
+    App.DEFAULT_TERMS.forEach(function (t) { defaults[t.id] = true; });
+    App.terms().forEach(function (t) {
+      if (!defaults[t.id]) App.srs.removeRecord(t.id);
+    });
+    App.termStore.resetToDefault();
+    toast("用語を初期状態に戻しました");
+  });
+
   // ===== トースト =====
   var toastTimer = null;
   function toast(message) {
@@ -403,5 +658,6 @@
   App.quiz.init();
   applyTheme();
   renderSpeed();
+  renderThemeGroup();
   renderHome();
 })(window.App);

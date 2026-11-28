@@ -55,7 +55,48 @@
     };
   }
 
+  var KEYS = ["player", "progress", "terms", "settings"];
+
+  // バックアップ用：保存されているデータをそのまま集める
+  function exportAll() {
+    var data = {};
+    KEYS.forEach(function (k) {
+      try {
+        var raw = localStorage.getItem(PREFIX + k);
+        data[k] = raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        data[k] = null;
+      }
+    });
+    return { app: "itSurvival", version: 1, exportedAt: new Date().toISOString(), data: data };
+  }
+
+  // 検証済みのデータを書き込む（null の項目は削除）
+  function importAll(data) {
+    try {
+      KEYS.forEach(function (k) {
+        if (data[k] === null || data[k] === undefined) {
+          localStorage.removeItem(PREFIX + k);
+        } else {
+          localStorage.setItem(PREFIX + k, JSON.stringify(data[k]));
+        }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   App.storage = {
+    loadTerms: function () { return load("terms", null); },
+    saveTerms: function (t) {
+      try {
+        if (t === null) localStorage.removeItem(PREFIX + "terms");
+        else save("terms", t);
+      } catch (e) {}
+    },
+    exportAll: exportAll,
+    importAll: importAll,
     loadPlayer: loadPlayer,
     savePlayer: function (p) { save("player", p); },
     loadProgress: function () { return load("progress", {}); },
