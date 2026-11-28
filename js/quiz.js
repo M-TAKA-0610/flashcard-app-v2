@@ -2,8 +2,8 @@
 (function (App) {
   "use strict";
 
-  var XP = { meaning: 10, reverse: 15, comboBonus: 5, comboEvery: 3, finish: 20 };
-  var MAX_RETRY = 2; // 間違えた問題を同じ業務の中で出し直す回数
+  var XP = App.BALANCE.xp;
+  var MAX_RETRY = App.BALANCE.maxRetry; // 間違えた問題を同じ業務の中で出し直す回数
   var SPEED = { slow: 1.6, normal: 1, instant: 0 };
 
   var el = {};
@@ -36,10 +36,7 @@
   }
 
   // 選択肢には説明の最初の1文を使う（長すぎると選びにくいため）
-  function shortDesc(desc) {
-    var i = desc.indexOf("。");
-    return i === -1 ? desc : desc.slice(0, i + 1);
-  }
+  var shortDesc = App.srs.shortDesc;
 
   function wait(ms) {
     return new Promise(function (resolve) {
@@ -61,36 +58,45 @@
     el.messages.scrollTop = el.messages.scrollHeight;
   }
 
-  // テキスト中の用語をハイライト（または空欄に）する。すべて textContent で組み立てる
-  function appendRich(parent, text, term, mode) {
-    if (!term) {
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // テキスト中の用語（複数可）をハイライト、または「？？？」に伏せる。すべて textContent で組み立てる
+  function appendRich(parent, text, words, mode) {
+    words = (words || []).filter(Boolean);
+    if (!words.length) {
       parent.appendChild(document.createTextNode(text));
       return;
     }
-    var parts = text.split(term);
-    parts.forEach(function (part, i) {
-      if (part) parent.appendChild(document.createTextNode(part));
-      if (i < parts.length - 1) {
-        var mark = document.createElement("mark");
-        if (mode === "blank") {
-          mark.className = "term-blank";
-          mark.textContent = "？？？";
-        } else {
-          mark.className = "term-hl";
-          mark.textContent = term;
-        }
-        parent.appendChild(mark);
+    // 長い語から先に照合する（例：HTTPS を HTTP より先に）
+    var sorted = words.slice().sort(function (a, b) { return b.length - a.length; });
+    var re = new RegExp("(" + sorted.map(escapeRegExp).join("|") + ")", "g");
+    text.split(re).forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2 === 0) {
+        parent.appendChild(document.createTextNode(part));
+        return;
       }
+      var mark = document.createElement("mark");
+      if (mode === "blank") {
+        mark.className = "term-blank";
+        mark.textContent = "？？？";
+      } else {
+        mark.className = "term-hl";
+        mark.textContent = part;
+      }
+      parent.appendChild(mark);
     });
   }
 
-  function addMessage(who, text, opts) {
+  // チャットの1発言を作る（図鑑の会話の再表示でも使う）
+  function buildMessage(who, text, opts, prev) {
     opts = opts || {};
     var ch = App.CHARACTERS[who] || App.CHARACTERS.sato;
     var row = document.createElement("div");
     row.className = "msg" + (who === "me" ? " msg-me" : "") + (opts.kind ? " msg-" + opts.kind : "");
     // 同じ人の連続した発言は、名前とアイコンを省略する（Slack風）
-    var prev = el.messages.lastElementChild;
     if (prev && prev.classList.contains("msg") && prev.dataset.who === who) {
       row.className += " msg-cont";
     }
@@ -109,12 +115,17 @@
     name.textContent = who === "me" ? "あなた（心の声）" : ch.name;
     var bubble = document.createElement("p");
     bubble.className = "msg-text";
-    appendRich(bubble, text, opts.term, opts.mode);
+    appendRich(bubble, text, opts.words, opts.mode);
 
     body.appendChild(name);
     body.appendChild(bubble);
     row.appendChild(avatar);
     row.appendChild(body);
+    return row;
+  }
+
+  function addMessage(who, text, opts) {
+    var row = buildMessage(who, text, opts, el.messages.lastElementChild);
     el.messages.appendChild(row);
     scrollToBottom();
     return row;
@@ -209,12 +220,13 @@
 
     addDivider(scene.title + (q.retry ? "（もう一度）" : ""));
     var mode = q.type === "reverse" ? "blank" : "hl";
+    var words = App.srs.keywordsOf(q.term);
     var lines = scene.lines.map(function (l) {
-      return { who: l.who, text: l.text, opts: { term: q.term.term, mode: mode } };
+      return { who: l.who, text: l.text, opts: { words: words, mode: mode } };
     });
     lines.push(q.type === "reverse"
       ? { who: "me", text: "「" + shortDesc(q.term.desc) + "」……これ、なんて言うんだっけ？", opts: { kind: "think" } }
-      : { who: "me", text: "……" + q.term.term + " って何だっけ？", opts: { term: q.term.term, mode: "hl", kind: "think" } });
+      : { who: "me", text: "……" + q.term.term + " って何だっけ？", opts: { words: [q.term.term], mode: "hl", kind: "think" } });
 
     sayAll(lines).then(function () {
       state.typing = false;
@@ -265,6 +277,7 @@
     }
 
     state.answered += 1;
+    if (state.onAnswer) state.onAnswer(q.term, correct, !q.retry, q.type);
     state.typing = true;
     state.skipping = false;
     el.skipBtn.hidden = SPEED[state.speed] === 0;
@@ -272,6 +285,7 @@
     var msgs;
     if (correct) {
       state.correct += 1;
+      if (q.type === "reverse") state.reverseCorrect += 1;
       state.combo += 1;
       state.maxCombo = Math.max(state.maxCombo, state.combo);
       var gain = XP[q.type] + (state.combo % XP.comboEvery === 0 ? XP.comboBonus : 0);
@@ -291,7 +305,7 @@
       }
       msgs = [
         { who: "sato", text: pick(App.MISS_LEADS) },
-        { who: "sato", text: q.term.term + " は、" + q.term.desc, opts: { term: q.term.term, mode: "hl", kind: "explain" } }
+        { who: "sato", text: q.term.term + " は、" + q.term.desc, opts: { words: [q.term.term], mode: "hl", kind: "explain" } }
       ];
       if (q.term.analogy) msgs.push({ who: "sato", text: "たとえるなら、" + q.term.analogy, opts: { kind: "explain" } });
       if (q.term.scene.role) msgs.push({ who: "sato", text: "この場面では、" + q.term.scene.role, opts: { kind: "explain" } });
@@ -348,11 +362,12 @@
   }
 
   function finish() {
-    state.xp += XP.finish;
     el.qProgress.style.width = "100%";
+    // 業務完了のボーナスXPは App.game.finishSession で加算する
     var result = {
       answered: state.answered,
       correct: state.correct,
+      reverseCorrect: state.reverseCorrect,
       xp: state.xp,
       maxCombo: state.maxCombo
     };
@@ -378,11 +393,13 @@
       total: questions.length,
       answered: 0,
       correct: 0,
+      reverseCorrect: 0,
       combo: 0,
       maxCombo: 0,
       xp: 0,
       speed: options.speed || "normal",
       onFinish: options.onFinish,
+      onAnswer: options.onAnswer,
       timers: [],
       typing: false,
       skipping: false,
@@ -404,5 +421,6 @@
     }
   });
 
-  App.quiz = { init: init, start: start, stop: stop, XP: XP };
+  App.quiz = { init: init, start: start, stop: stop };
+  App.chat = { buildMessage: buildMessage, appendRich: appendRich };
 })(window.App);

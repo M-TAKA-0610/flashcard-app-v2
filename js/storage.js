@@ -24,13 +24,26 @@
     }
   }
 
+  function num(v, fallback) {
+    return typeof v === "number" && isFinite(v) && v >= 0 ? v : fallback;
+  }
+
   function loadPlayer() {
     var p = load("player", {});
+    var st = p.stats && typeof p.stats === "object" ? p.stats : {};
     return {
-      name: typeof p.name === "string" ? p.name : "新人",
-      xp: typeof p.xp === "number" && p.xp >= 0 ? p.xp : 0,
-      streak: typeof p.streak === "number" ? p.streak : 0,
-      lastDay: typeof p.lastDay === "string" ? p.lastDay : null
+      name: typeof p.name === "string" && p.name ? p.name : "新人",
+      xp: num(p.xp, 0),
+      streak: num(p.streak, 0),
+      // 最後に業務を終えた日（日単位の通し番号）
+      lastDay: typeof p.lastDay === "number" ? p.lastDay : null,
+      achievements: p.achievements && typeof p.achievements === "object" ? p.achievements : {},
+      stats: {
+        sessions: num(st.sessions, 0),
+        totalCorrect: num(st.totalCorrect, 0),
+        reverseCorrect: num(st.reverseCorrect, 0),
+        bestCombo: num(st.bestCombo, 0)
+      }
     };
   }
 
@@ -45,6 +58,8 @@
   App.storage = {
     loadPlayer: loadPlayer,
     savePlayer: function (p) { save("player", p); },
+    loadProgress: function () { return load("progress", {}); },
+    saveProgress: function (p) { save("progress", p); },
     loadSettings: loadSettings,
     saveSettings: function (s) { save("settings", s); }
   };

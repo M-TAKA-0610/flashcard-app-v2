@@ -50,6 +50,8 @@
       <span class="start-sub" id="startSub"></span>
     </button>
 
+    <p class="start-hint" id="startHint"></p>
+
     <div class="speed-row">
       <span class="speed-label">会話の速さ</span>
       <div class="segmented" role="radiogroup" aria-label="会話の速さ" id="speedGroup">
@@ -63,12 +65,35 @@
     <ul class="dept-list" id="deptList"></ul>
 
     <nav class="quick-links" aria-label="その他の画面">
-      <button type="button" class="quick-link" data-soon>📖<span>用語図鑑</span></button>
-      <button type="button" class="quick-link" data-soon>🏅<span>実績</span></button>
+      <button type="button" class="quick-link" id="openZukanBtn">📖<span>用語図鑑</span><em id="zukanCount"></em></button>
+      <button type="button" class="quick-link" id="openAchvBtn">🏅<span>実績</span><em id="achvCount"></em></button>
       <button type="button" class="quick-link" data-soon>⚙️<span>設定</span></button>
     </nav>
+  </section>
 
-    <p class="proto-note">試作版（チェックポイント2）：会話シーンはサンプルの5問です。</p>
+  <!-- ===== 用語図鑑 ===== -->
+  <section class="screen screen-sub" id="screenZukan" aria-labelledby="zukanTitle">
+    <header class="sub-top">
+      <button type="button" class="icon-btn" data-back aria-label="ホームに戻る">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sub-title" id="zukanTitle">用語図鑑</h2>
+    </header>
+    <p class="sub-lead" id="zukanSummary"></p>
+    <input type="search" class="input" id="zukanSearch" placeholder="出会った用語を検索" aria-label="用語を検索">
+    <div id="zukanList"></div>
+  </section>
+
+  <!-- ===== 実績 ===== -->
+  <section class="screen screen-sub" id="screenAchv" aria-labelledby="achvTitle">
+    <header class="sub-top">
+      <button type="button" class="icon-btn" data-back aria-label="ホームに戻る">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sub-title" id="achvTitle">実績</h2>
+    </header>
+    <p class="sub-lead" id="achvSummary"></p>
+    <ul class="achv-list" id="achvList"></ul>
   </section>
 
   <!-- ===== 業務（クイズ） ===== -->
@@ -108,6 +133,10 @@
         <div><span class="rs-num" id="resXp"></span><span class="rs-label">獲得XP</span></div>
         <div><span class="rs-num" id="resCombo"></span><span class="rs-label">最大コンボ</span></div>
       </div>
+      <div class="unlocked" id="unlocked" hidden>
+        <p class="unlocked-title">🏅 実績解除！</p>
+        <ul class="unlocked-list" id="unlockedList"></ul>
+      </div>
       <div class="promotion" id="promotion" hidden>
         <p class="promo-kicker">辞令</p>
         <p class="promo-text" id="promoText"></p>
@@ -123,11 +152,40 @@
     </div>
   </section>
 
+  <!-- ===== 用語の詳細 ===== -->
+  <div class="overlay" id="detailSheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="detailTerm">
+      <div class="sheet-head">
+        <div>
+          <p class="detail-cat" id="detailCat"></p>
+          <h2 class="detail-term" id="detailTerm"></h2>
+          <p class="detail-reading" id="detailReading"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="閉じる">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="detail-stats" id="detailStats"></div>
+        <h3 class="detail-h">ひとことで言うと</h3>
+        <p class="detail-desc" id="detailDesc"></p>
+        <h3 class="detail-h">たとえるなら</h3>
+        <p class="detail-desc" id="detailAnalogy"></p>
+        <h3 class="detail-h" id="detailSceneTitle"></h3>
+        <div class="detail-scene" id="detailScene"></div>
+        <p class="detail-role" id="detailRole"></p>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/data/characters.js"></script>
+  <script src="js/data/balance.js"></script>
   <script src="js/data/terms.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/game.js"></script>
   <script src="js/quiz.js"></script>
   <script src="js/app.js"></script>
 </body>
