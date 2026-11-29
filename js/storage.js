@@ -51,7 +51,8 @@
     var s = load("settings", {});
     return {
       theme: s.theme === "light" || s.theme === "dark" || s.theme === "deep" ? s.theme : "auto",
-      speed: s.speed === "slow" || s.speed === "instant" ? s.speed : "normal"
+      speed: s.speed === "slow" || s.speed === "instant" ? s.speed : "normal",
+      creatures: s.creatures !== false
     };
   }
 

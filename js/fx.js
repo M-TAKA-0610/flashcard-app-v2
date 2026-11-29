@@ -16,6 +16,9 @@
   var startTime = 0;
   var FRAME_MS = 1000 / 40; // 背景なので 40fps で十分
 
+  var creaturesOn = true; // 背景の生き物を描くか（設定で切り替え）
+  var dim = 1;            // 業務画面では生き物を薄くする
+  var dimShown = 1;
   var glow = 0;        // コンボに応じた光の強さ（0〜3）
   var glowShown = 0;   // 表示中の値（なめらかに近づける）
   var particles = [];
@@ -33,6 +36,10 @@
     canvas.height = Math.round(H * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     makeParticles();
+    if (App.seaLife) {
+      App.seaLife.resize(W, H, startTime ? performance.now() - startTime : 0);
+      if (reduceMotion) App.seaLife.arrangeStill();
+    }
     if (active && !running) drawFrame(performance.now());
   }
 
@@ -186,13 +193,22 @@
     var dt = prevT ? Math.min((t - prevT) / 1000, 0.1) : 0;
     prevT = t;
     glowShown += (glow - glowShown) * Math.min(1, dt * 3);
+    dimShown += (dim - dimShown) * Math.min(1, dt * 2);
+    var life = creaturesOn && App.seaLife;
+    var lifeOpts = { dim: dimShown, glow: glowShown };
+    if (life && !reduceMotion) App.seaLife.update(t, dt);
 
     drawBackground();
+    if (life) App.seaLife.draw(ctx, "far", t, lifeOpts);     // クジラ（いちばん奥）
     ctx.globalCompositeOperation = "lighter";
     drawRays(t);
+    ctx.globalCompositeOperation = "source-over";
+    if (life) App.seaLife.draw(ctx, "mid", t, lifeOpts);     // マンタ・魚
+    ctx.globalCompositeOperation = "lighter";
     drawCaustics(t);
     ctx.globalCompositeOperation = "source-over";
     drawParticles(t, reduceMotion ? 0 : dt);
+    if (life) App.seaLife.draw(ctx, "near", t, lifeOpts);    // アンコウ・昆布（手前）
     drawBubbles(t, dt);
   }
 
@@ -259,8 +275,25 @@
     if (document.hidden) stop(); else start();
   });
 
+  // 背景の生き物の表示（設定画面のスイッチ）
+  function setCreatures(on) {
+    creaturesOn = !!on;
+    if (active && !running) drawFrame(performance.now());
+  }
+
+  // 業務画面では生き物を薄くして、会話に集中しやすくする
+  function setScreen(name) {
+    dim = name === "quiz" ? 0.6 : 1;
+    if (reduceMotion) { dimShown = dim; if (active) drawFrame(performance.now()); }
+  }
+
   App.fx = {
     setActive: setActive,
+    setCreatures: setCreatures,
+    setScreen: setScreen,
+    // テスト用
+    _dim: function () { return dim; },
+    _spawnAll: function () { if (App.seaLife) App.seaLife.spawnAllNow(performance.now() - startTime); },
     isActive: function () { return active; },
     burst: burst,
     setGlow: setGlow,

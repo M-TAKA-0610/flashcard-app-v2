@@ -76,7 +76,7 @@
 /* 深海テーマ：背景は canvas（js/fx.js）。面は半透明にして海が透けるようにする */
 :root[data-theme="deep"] {
   --bg: #0a2a3f;
-  --surface: rgba(8, 34, 52, 0.74);
+  --surface: rgba(8, 34, 52, 0.52);
   --surface-solid: #0b2b40;
   --surface-2: rgba(120, 220, 235, 0.09);
   --border: rgba(140, 230, 240, 0.2);
@@ -1795,4 +1795,60 @@ select.input {
 /* 登場人物の名前の色（濃い青など）を、深い背景でも読めるように明るくする */
 :root[data-theme="deep"] .msg-name {
   filter: brightness(1.75) saturate(0.85);
+}
+
+/* 設定のオン・オフスイッチ */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.toggle-row .field-label,
+.toggle-row .field-hint {
+  display: block;
+}
+
+.toggle {
+  flex: 0 0 auto;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.toggle:checked {
+  background: var(--btn-grad);
+  border-color: transparent;
+}
+
+.toggle:checked::after {
+  transform: translateX(20px);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
