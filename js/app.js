@@ -33,6 +33,7 @@
     Object.keys(screens).forEach(function (k) {
       screens[k].classList.toggle("is-active", k === name);
     });
+    App.fx.setScreen(name);
     window.scrollTo(0, 0);
   }
 
@@ -57,6 +58,7 @@
       root.dataset.theme = settings.theme;
     }
     // 深海テーマのときだけ背景の演出を動かす
+    App.fx.setCreatures(settings.creatures);
     App.fx.setActive(settings.theme === "deep");
     App.fx.setGlow(0);
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -72,6 +74,7 @@
   function setTheme(theme) {
     settings.theme = theme;
     applyTheme();
+    $("creaturesRow").hidden = theme !== "deep";
     renderThemeGroup();
     App.storage.saveSettings(settings);
   }
@@ -566,12 +569,20 @@
   // ===== 設定 =====
   function openSettings() {
     $("nameInput").value = App.game.player().name;
+    $("creaturesToggle").checked = settings.creatures;
+    $("creaturesRow").hidden = settings.theme !== "deep";
     renderThemeGroup();
     renderSpeed();
     show("settings");
   }
 
   $("openSettingsBtn").addEventListener("click", openSettings);
+
+  $("creaturesToggle").addEventListener("change", function () {
+    settings.creatures = $("creaturesToggle").checked;
+    App.fx.setCreatures(settings.creatures);
+    App.storage.saveSettings(settings);
+  });
 
   $("nameInput").addEventListener("change", function () {
     var name = $("nameInput").value.trim().slice(0, 20) || "新人";
